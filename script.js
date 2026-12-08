@@ -228,3 +228,118 @@ if ("IntersectionObserver" in window) {
 } else {
   revealElements.forEach((element) => element.classList.add("revealed"));
 }
+
+// ==========================================
+// FOODRECIPE — VIDEO LIGHTBOX
+// ==========================================
+
+document.querySelectorAll(".project-video iframe").forEach((originalFrame) => {
+  const videoContainer = originalFrame.parentElement;
+
+  if (videoContainer.querySelector(".video-preview")) return;
+
+  const preview = document.createElement("div");
+  preview.className = "video-preview";
+
+  videoContainer.insertBefore(preview, originalFrame);
+  preview.appendChild(originalFrame);
+
+  originalFrame.setAttribute("loading", "lazy");
+  originalFrame.setAttribute("tabindex", "-1");
+
+  const openButton = document.createElement("button");
+  openButton.className = "video-open-button";
+  openButton.type = "button";
+  openButton.setAttribute("aria-label", "Enlarge FoodRecipe demonstration video");
+
+  openButton.innerHTML = `
+    <span class="video-play-icon">▶</span>
+    <span class="video-open-text">WATCH DEMO</span>
+    <span class="video-expand-icon">⛶</span>
+  `;
+
+  preview.appendChild(openButton);
+
+  let lightbox = null;
+  let previousOverflow = "";
+
+  function closeLightbox() {
+    if (!lightbox) return;
+
+    lightbox.remove();
+    lightbox = null;
+    document.body.style.overflow = previousOverflow;
+    openButton.focus();
+  }
+
+  function openLightbox() {
+    if (lightbox) return;
+
+    previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    lightbox = document.createElement("div");
+    lightbox.className = "video-lightbox";
+    lightbox.setAttribute("role", "dialog");
+    lightbox.setAttribute("aria-modal", "true");
+    lightbox.setAttribute("aria-label", "FoodRecipe video demonstration");
+
+    const modal = document.createElement("div");
+    modal.className = "video-lightbox-panel";
+
+    const header = document.createElement("div");
+    header.className = "video-lightbox-header";
+
+    const heading = document.createElement("div");
+    heading.className = "video-lightbox-heading";
+    heading.innerHTML = `
+      <span class="video-live-dot"></span>
+      <span>FOODRECIPE</span>
+      <span class="video-header-muted">/ PROJECT DEMO</span>
+    `;
+
+    const closeButton = document.createElement("button");
+    closeButton.className = "video-close-button";
+    closeButton.type = "button";
+    closeButton.textContent = "×";
+    closeButton.setAttribute("aria-label", "Close video");
+
+    const frameWrapper = document.createElement("div");
+    frameWrapper.className = "video-lightbox-frame";
+
+    const enlargedFrame = document.createElement("iframe");
+    enlargedFrame.src = originalFrame.src;
+    enlargedFrame.title = "FoodRecipe application demonstration";
+    enlargedFrame.allow = "autoplay; fullscreen; picture-in-picture";
+    enlargedFrame.allowFullscreen = true;
+
+    closeButton.addEventListener("click", closeLightbox);
+
+    lightbox.addEventListener("click", (event) => {
+      if (event.target === lightbox) closeLightbox();
+    });
+
+    const escapeHandler = (event) => {
+      if (event.key === "Escape") {
+        closeLightbox();
+        document.removeEventListener("keydown", escapeHandler);
+      }
+    };
+
+    document.addEventListener("keydown", escapeHandler);
+
+    lightbox.addEventListener("remove", () => {
+      document.removeEventListener("keydown", escapeHandler);
+    });
+
+    frameWrapper.appendChild(enlargedFrame);
+    header.append(heading, closeButton);
+    modal.append(header, frameWrapper);
+    lightbox.appendChild(modal);
+    document.body.appendChild(lightbox);
+
+    closeButton.focus();
+  }
+
+  openButton.addEventListener("click", openLightbox);
+});
